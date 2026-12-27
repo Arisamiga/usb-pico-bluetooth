@@ -44,6 +44,7 @@
 #include "pico/stdlib.h"
 #include "gap_inquiry.h"
 #include "a2dp_beep.h"
+#include "main.h"
 
 #define MAX_DEVICES 20
 #define INQUIRY_INTERVAL 4       // ~5.12 seconds per scan cycle (N * 1.28s)
@@ -285,10 +286,15 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                    status);
             if (status == ERROR_CODE_SUCCESS &&
                 memcmp(connected_address, pending_connection_address, sizeof(bd_addr_t)) == 0) {
+                target_connection_requested = true;
                 target_connection_handle = hci_event_connection_complete_get_connection_handle(packet);
                 target_authentication_pending = true;
                 printf("Requesting Classic authentication before A2DP\n");
                 hci_send_cmd(&hci_authentication_requested, target_connection_handle);
+            }
+            else if (status == ERROR_CODE_SUCCESS) {
+                printf("Connected to non-target device %s; disconnecting\n", bd_addr_to_str(connected_address));
+                hci_send_cmd(&hci_disconnect, hci_event_connection_complete_get_connection_handle(packet), 0x13);
             }
             break;
         }

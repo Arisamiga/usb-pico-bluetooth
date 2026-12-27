@@ -7,6 +7,7 @@
 #include "pico/cyw43_arch.h"
 #include "btstack.h"
 #include "gap_inquiry.h"
+#include "main.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -17,8 +18,9 @@ int btstack_main(int argc, const char * argv[]);
 #define TARGET_DEVICE_ADDRESS "00:00:00:00:00:00"
 #endif
 
+bool target_connection_requested;
+
 static btstack_timer_source_t device_print_timer;
-static bool target_connection_requested;
 
 static void connect_to_mac(const gap_inquiry_device_t *device) {
     if (target_connection_requested) {
@@ -49,10 +51,10 @@ static void device_print_timer_handler(struct btstack_timer_source *timer) {
         btstack_run_loop_remove_timer(timer);
         return;
     }
-
-    gap_inquiry_print_devices();
     check_for_target_device();
+    printf("Target found? %s\n", target_connection_requested ? "Yes" : "No");
     if (!target_connection_requested) {
+        gap_inquiry_print_devices();
         btstack_run_loop_set_timer(timer, DEVICE_PRINT_INTERVAL_MS);
         btstack_run_loop_add_timer(timer);
     } else {
